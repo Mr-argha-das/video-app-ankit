@@ -10,7 +10,7 @@
     <application
         android:label="OnlineDost"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/launch_background"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"
