@@ -1,4 +1,4 @@
-name: Flutter CI — Minimal
+name: Flutter CI — Build Two APKs
 
 on:
   push:
@@ -6,35 +6,86 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-apks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
       - name: Set up Flutter SDK
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
+          flutter-version: "3.27.x"
 
-      - name: Flutter version
-        run: flutter --version
+      - name: Flutter doctor
+        run: flutter doctor -v
 
       - name: Get Flutter dependencies
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Build APK release
+      - name: Accept Android licenses
+        run: yes | flutter doctor --android-licenses 2>&1
+
+      - name: Install Android SDK 34
+        run: |
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-34" "build-tools;34.0.0" 2>&1 || true
+
+      - name: Create local.properties for Gradle
+        run: |
+          FLUTTER_DIR=$(dirname $(dirname $(which flutter)))
+          echo "flutter.sdk=$FLUTTER_DIR" > flutter_app/android/local.properties
+          cat flutter_app/android/local.properties
+
+      - name: Build Orange APK (videcall1)
         working-directory: flutter_app
         run: |
-          flutter build apk --release 2>&1
-          echo "EXIT_CODE=$?"
-          find build -name "*.apk" 2>/dev/null || echo "No APKs found"
+          set +e
+          flutter build apk --release \
+            --target lib/main_orange.dart \
+            --target-platform android-arm64 \
+            2>&1
+          ORANGE_EXIT=$?
+          echo "ORANGE_EXIT_CODE=$ORANGE_EXIT"
+          mkdir -p build/orange
+          APK_PATH=$(find build -name "*.apk" | head -1)
+          if [ -n "$APK_PATH" ]; then
+            cp "$APK_PATH" build/orange/app-orange-release.apk
+            echo "Orange APK copied successfully"
+          fi
+          exit $ORANGE_EXIT
 
-      - name: Upload APK
+      - name: Build Dating APK (videcall2)
+        working-directory: flutter_app
+        run: |
+          set +e
+          flutter build apk --release \
+            --target lib/main_dating.dart \
+            --target-platform android-arm64 \
+            2>&1
+          DATING_EXIT=$?
+          echo "DATING_EXIT_CODE=$DATING_EXIT"
+          mkdir -p build/dating
+          APK_PATH=$(find build -name "*.apk" | head -1)
+          if [ -n "$APK_PATH" ]; then
+            cp "$APK_PATH" build/dating/app-dating-release.apk
+            echo "Dating APK copied successfully"
+          fi
+          exit $DATING_EXIT
+
+      - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: app-apk
-          path: flutter_app/build/app/outputs/flutter-apk/*.apk
+          name: build-artifacts
+          path: |
+            flutter_app/build/orange/app-orange-release.apk
+            flutter_app/build/dating/app-dating-release.apk
           retention-days: 14
