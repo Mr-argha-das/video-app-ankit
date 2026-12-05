@@ -28,15 +28,14 @@ jobs:
         run: flutter doctor -v
 
       - name: Get Flutter dependencies
-        working-directory: flutter_app
-        run: flutter pub get
+        run: cd flutter_app && flutter pub get
 
       - name: Accept Android licenses
         run: yes | flutter doctor --android-licenses 2>&1
 
       - name: Install Android SDK 34 (Flutter-compatible)
         run: |
-          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" 2>&1 || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-34" "build-tools;34.0.0" 2>&1 || true
 
       - name: Flutter precache engine artifacts
         run: flutter precache --android 2>&1
@@ -48,8 +47,8 @@ jobs:
           cat flutter_app/android/local.properties
 
       - name: Build Orange APK (videcall1)
-        working-directory: flutter_app
         run: |
+          cd flutter_app
           set +e
           flutter build apk --release \
             --target lib/main_orange.dart \
@@ -67,8 +66,8 @@ jobs:
           exit $ORANGE_EXIT
 
       - name: Build Dating APK (videcall2)
-        working-directory: flutter_app
         run: |
+          cd flutter_app
           set +e
           flutter build apk --release \
             --target lib/main_dating.dart \
