@@ -28,8 +28,7 @@ jobs:
         run: flutter doctor -v
 
       - name: Get Flutter dependencies
-        working-directory: flutter_app
-        run: flutter pub get
+        run: cd flutter_app && flutter pub get
 
       - name: Accept Android licenses
         run: yes | flutter doctor --android-licenses 2>&1
@@ -45,13 +44,10 @@ jobs:
           cat flutter_app/android/local.properties
 
       - name: Build Orange APK (videcall1)
-        working-directory: flutter_app
         run: |
+          cd flutter_app
           set +e
-          flutter build apk --release \
-            --target lib/main_orange.dart \
-            --target-platform android-arm64 \
-            2>&1
+          flutter build apk --release --target lib/main_orange.dart 2>&1
           ORANGE_EXIT=$?
           echo "ORANGE_EXIT_CODE=$ORANGE_EXIT"
           mkdir -p build/orange
@@ -63,13 +59,10 @@ jobs:
           exit $ORANGE_EXIT
 
       - name: Build Dating APK (videcall2)
-        working-directory: flutter_app
         run: |
+          cd flutter_app
           set +e
-          flutter build apk --release \
-            --target lib/main_dating.dart \
-            --target-platform android-arm64 \
-            2>&1
+          flutter build apk --release --target lib/main_dating.dart 2>&1
           DATING_EXIT=$?
           echo "DATING_EXIT_CODE=$DATING_EXIT"
           mkdir -p build/dating
